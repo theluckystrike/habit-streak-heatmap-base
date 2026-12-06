@@ -1,0 +1,13 @@
+{
+  "id": "habit-streak-heatmap-base",
+  "name": "Habit Streak Heatmap Base",
+  "version": "1.1.0",
+  "changes": [
+    "Validate calendar dates strictly so impossible dates like 2026-02-30 never skew streaks",
+    "Support referenceDate staleness checks, rolling consistency rate, and heatmap intensity buckets",
+    "Report live current streak, longest streak, and 30-day consistency from vault daily notes"
+  ],
+  "tip": "Run Open Habit Streak Heatmap Base from the command palette to see your live daily note streak and 30-day consistency.",
+  "thanks": "Thank you for using Habit Streak Heatmap Base.",
+  "related": []
+}

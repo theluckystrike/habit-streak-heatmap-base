@@ -1,13 +1,35 @@
 import { App, Notice, Plugin, PluginSettingTab } from 'obsidian';
+import { computeConsistencyRate, computeStreaks, parseValidIsoDate } from './core';
 import { renderProValueCard, PRO_TOOLS_URL, PRO_STARTER_VAULT_URL, PRO_MONTHLY_CHECKOUT_URL } from './license/pro-value-card';
 export * from './core';
+
+function todayIsoLocal(): string {
+	const now = new Date();
+	const y = String(now.getFullYear()).padStart(4, '0');
+	const m = String(now.getMonth() + 1).padStart(2, '0');
+	const d = String(now.getDate()).padStart(2, '0');
+	return `${y}-${m}-${d}`;
+}
 
 export default class HabitStreakHeatmapBasePlugin extends Plugin {
 	async onload(): Promise<void> {
 		this.addCommand({
 			id: 'open-habit-streak-heatmap-base',
 			name: 'Open Habit Streak Heatmap Base',
-			callback: () => { new Notice('Habit Streak Heatmap Base is ready in your vault.'); },
+			callback: () => {
+				const dailyDates = this.app.vault
+					.getMarkdownFiles()
+					.map((f) => f.basename)
+					.filter((name) => parseValidIsoDate(name) !== null);
+				if (dailyDates.length === 0) {
+					new Notice('No YYYY-MM-DD daily notes found in this vault yet.');
+					return;
+				}
+				const today = todayIsoLocal();
+				const streaks = computeStreaks(dailyDates, today);
+				const rate30 = computeConsistencyRate(dailyDates, 30, today);
+				new Notice(`Streak ${streaks.current}d | Longest ${streaks.longest}d | 30d consistency ${rate30}%`);
+			},
 		});
 		this.addSettingTab(new SettingsTab(this.app, this));
 	}
