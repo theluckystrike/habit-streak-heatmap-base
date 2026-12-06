@@ -80,7 +80,8 @@ export function computeConsistencyRate(
 	referenceDate: string,
 ): number {
 	const refDay = parseValidIsoDate(referenceDate);
-	const span = Math.max(1, Math.trunc(windowDays));
+	const safeWindow = Number.isFinite(windowDays) ? windowDays : 1;
+	const span = Math.max(1, Math.trunc(safeWindow));
 	if (refDay === null || !Array.isArray(completedDates) || completedDates.length === 0) {
 		return 0;
 	}
@@ -101,14 +102,17 @@ export function buildHeatmapBuckets(
 	referenceDate: string,
 ): HeatmapCell[] {
 	const refDay = parseValidIsoDate(referenceDate);
-	const span = Math.max(1, Math.min(366, Math.trunc(days)));
+	const safeDays = Number.isFinite(days) ? days : 1;
+	const span = Math.max(1, Math.min(366, Math.trunc(safeDays)));
 	if (refDay === null) return [];
 
 	const counts = new Map<number, number>();
-	for (const raw of completedDates) {
-		const day = parseValidIsoDate(raw);
-		if (day !== null) {
-			counts.set(day, (counts.get(day) ?? 0) + 1);
+	if (Array.isArray(completedDates)) {
+		for (const raw of completedDates) {
+			const day = parseValidIsoDate(raw);
+			if (day !== null) {
+				counts.set(day, (counts.get(day) ?? 0) + 1);
+			}
 		}
 	}
 
@@ -120,4 +124,28 @@ export function buildHeatmapBuckets(
 		cells.push({ date: epochDayToIso(day), count, level });
 	}
 	return cells;
+}
+
+export function formatCellAriaLabel(cell: HeatmapCell): string {
+	if (cell.count <= 0) {
+		return `${cell.date}, no daily entries`;
+	}
+	return `${cell.date}, ${cell.count} daily ${cell.count === 1 ? 'entry' : 'entries'}`;
+}
+
+export function formatMarkdownScorecard(
+	summary: StreakSummary,
+	rate7: number,
+	rate30: number,
+	referenceDate: string,
+): string {
+	const safeDate = parseValidIsoDate(referenceDate) !== null ? referenceDate : 'unknown';
+	return [
+		`## Habit Streak Summary (${safeDate})`,
+		`- Current streak: ${summary.current} days`,
+		`- Longest streak: ${summary.longest} days`,
+		`- 7-day consistency: ${rate7}%`,
+		`- 30-day consistency: ${rate30}%`,
+		`- Total tracked days: ${summary.totalDays}`,
+	].join('\n');
 }
